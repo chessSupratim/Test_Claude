@@ -1,0 +1,47 @@
+# --- Pipeline selector ---
+pipeline: train             # train | evaluate | infer | tune
+
+# --- Data ---
+data:
+  validation_split: 0.1       # fraction of training data used for validation
+  normalize: true             # scale pixel values to [0, 1]
+  flatten: true               # flatten 28x28 to 784
+
+# --- Model ---
+model:
+  hidden_layers: [256, 128]   # list of units per hidden layer
+  activation: relu
+  dropout_rate: 0.2
+  output_activation: softmax
+  num_classes: 10
+
+# --- Training ---
+training:
+  epochs: 20
+  batch_size: 128
+  learning_rate: 0.001
+  optimizer: adam             # adam | sgd | rmsprop
+  loss: sparse_categorical_crossentropy
+  early_stopping_patience: 5
+  checkpoint_dir: models/checkpoints/
+  log_dir: experiment_logs/logs/
+
+# --- Inference ---
+inference:
+  model_path: models/checkpoints/best_model.keras
+  output_dir: experiment_logs/predictions/
+
+# --- Hyperparameter Tuning ---
+tuning:
+  strategy: grid              # grid | random
+  num_trials: 20              # used for random search
+  max_epochs_per_trial: 5     # cap epochs per trial to limit tuning time
+  search_space:
+    learning_rate: [0.01, 0.001, 0.0001]
+    batch_size: [64, 128, 256]
+    hidden_layers:
+      - [256]
+      - [512, 256]
+      - [256, 128]
+    dropout_rate: [0.1, 0.2, 0.3]
+  results_path: experiment_logs/tuning_results.csv
