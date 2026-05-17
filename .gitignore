@@ -1,1 +1,5 @@
 my_env/
+_pycache_/
+model/
+notebooks/
+models/checkpoints/*
