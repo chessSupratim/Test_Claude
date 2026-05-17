@@ -28,6 +28,7 @@ MNIST_claude/
 │   ├── model.py        # model definition
 │   ├── train.py        # training + validation pipeline
 │   ├── infer.py        # inference pipeline
+│   ├── evaluate.py     # evaluation pipeline (test accuracy + confusion matrix)
 │   └── tune.py         # hyperparameter tuning pipeline
 ├── models/             # Saved model checkpoints
 ├── experiment_logs/    # Training logs / TensorBoard, tuning results
@@ -49,6 +50,7 @@ All pipelines are controlled via `config.yaml`. No hardcoded hyperparameters in 
 | Data loading | `src/data_loader.py` | Download, preprocess, split MNIST |
 | Training/validation | `src/train.py` | Train model, log metrics, save checkpoints |
 | Inference | `src/infer.py` | Load saved model, predict on new images |
+| Evaluation | `src/evaluate.py` | Test accuracy, loss, and confusion matrix on held-out set |
 | Hyperparameter tuning | `src/tune.py` | Grid/random search over config parameters |
 
 ## Development Workflow
@@ -67,7 +69,10 @@ python src/train.py --config config.yaml
 # Run inference
 python src/infer.py --config config.yaml --image path/to/image.png
 
+# Run evaluation on test set
+python src/evaluate.py --config config.yaml
+
 # Run hyperparameter tuning
 python src/tune.py --config config.yaml
 ```
-> **Version:** 1.0
+> **Version:** 2.0

@@ -2,7 +2,7 @@
 
 > **Status:** Draft  
 > **Last updated:** 2026-05-17
-> **Version:** 1.0
+> **Version:** 2.0
 
 ---
 
@@ -22,13 +22,20 @@ Classify 28×28 grayscale images of handwritten digits into one of 10 classes (0
 - [ ] All hyperparameters configurable via `config.yaml` without code changes
 - [ ] Training produces a saved model loadable by the inference pipeline
 - [ ] Hyperparameter tuning runs grid or random search and logs results
-- [ ] Testing
+- [ ] pytest tests/ passes (input/output shapes, forward pass, data loading)
+- [ ] evaluate.py reports test accuracy and confusion matrix on held-out test set
 
 ---
+
+> **Architecture**
+  Input(784) → Dense(256, ReLU) → Dense(128, ReLU) → Output(10)
 
 ## 3. Config File Specification (`config.yaml`)
 
 ```yaml
+# --- Pipeline selector ---
+pipeline: train             # train | evaluate | infer | tune
+
 # --- Data ---
 data:
   validation_split: 0.1       # fraction of training data used for validation
@@ -37,7 +44,7 @@ data:
 
 # --- Model ---
 model:
-  hidden_layers: [512, 256]   # list of units per hidden layer
+  hidden_layers: [256, 128]   # list of units per hidden layer
   activation: relu
   dropout_rate: 0.2
   output_activation: softmax
@@ -51,18 +58,19 @@ training:
   optimizer: adam             # adam | sgd | rmsprop
   loss: sparse_categorical_crossentropy
   early_stopping_patience: 5
-  checkpoint_dir: experiments/checkpoints/
-  log_dir: experiments/logs/
+  checkpoint_dir: models/checkpoints/
+  log_dir: experiment_logs/logs/
 
 # --- Inference ---
 inference:
-  model_path: experiments/checkpoints/best_model.keras
-  output_dir: experiments/predictions/
+  model_path: models/checkpoints/best_model.keras
+  output_dir: experiment_logs/predictions/
 
 # --- Hyperparameter Tuning ---
 tuning:
   strategy: grid              # grid | random
   num_trials: 20              # used for random search
+  max_epochs_per_trial: 5     # cap epochs per trial to limit tuning time
   search_space:
     learning_rate: [0.01, 0.001, 0.0001]
     batch_size: [64, 128, 256]
@@ -107,7 +115,7 @@ def load_data(config: dict) -> tuple:
 ### 5.1 Architecture
 - Input: flattened 784-dim vector
 - Hidden layers: configurable list from `model.hidden_layers`
-- Each hidden layer: Dense → BatchNorm (optional) → Activation → Dropout
+- Each hidden layer: Dense → BatchNormalization → Activation → Dropout
 - Output: Dense(10, activation=softmax)
 
 ### 5.2 Interface
@@ -178,6 +186,7 @@ image.png → predicted: 7  (confidence: 99.2%)
 - For each trial: build model, train, record val_accuracy
 - Save all trial results to `tuning.results_path` (CSV)
 - Report best trial config at end
+- Each trial capped at `tuning.max_epochs_per_trial` epochs regardless of `training.epochs`
 
 ### 8.2 Trial Isolation
 Each trial trains from scratch with a fresh model and fresh data split.
@@ -194,15 +203,44 @@ python src/tune.py --config config.yaml
 
 ---
 
-## 9. Open Questions
+## 9. Evaluation Pipeline
 
-- [ ] Add BatchNormalization to hidden layers? (decide before implementing model.py) Yes to do this
-- [ ] Support for Keras Tuner as an alternative tuning backend? Not required
-- [ ] Export predictions as JSON in addition to stdout? Not required
+**File:** `src/evaluate.py`
+
+### 9.1 Responsibilities
+- Load saved model from `inference.model_path`
+- Run inference on the full held-out test set (10,000 samples)
+- Report test accuracy and loss
+- Print confusion matrix to stdout
+- Optionally save confusion matrix plot to `experiment_logs/`
+
+### 9.2 CLI
+```
+python src/evaluate.py --config config.yaml
+```
+
+### 9.3 Output
+```
+Test accuracy: 97.8%   Test loss: 0.0821
+
+Confusion matrix:
+         0    1    2  ...
+     0 [979,   0,   0, ...]
+     1 [  0, 1130,  1, ...]
+     ...
+```
 
 ---
 
-## 10. Out of Scope
+## 10. Decisions
+
+- [x] BatchNormalization in hidden layers — **yes**, applied after each Dense layer
+- [x] Keras Tuner as tuning backend — **not required**, custom grid/random search only
+- [x] JSON prediction export — **not required**, stdout only
+
+---
+
+## 11. Out of Scope
 
 - Convolutional layers
 - Data augmentation
